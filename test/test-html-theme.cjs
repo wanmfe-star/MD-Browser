@@ -4,7 +4,7 @@ app.setPath('userData',path.join(os.tmpdir(),'md-theme-'+process.pid));app.disab
 ipcMain.handle('app:load-connection',()=>({ok:true,data:null}));
 const timeout=setTimeout(()=>app.exit(1),30000);
 app.whenReady().then(async()=>{
-const win=new BrowserWindow({show:false,width:1200,height:850,webPreferences:{preload:path.join(__dirname,'../electron/preload.js'),sandbox:false}});
+const win=new BrowserWindow({show:false,width:1200,height:850,webPreferences:{preload:path.join(__dirname,'../electron/preload.js'),sandbox:false,backgroundThrottling:false}});
 await win.loadFile(path.join(__dirname,'../renderer/index.html'));
 const js=s=>win.webContents.executeJavaScript(s,true);
 assert.equal(await js("document.querySelector('#openAI').textContent"),'✦');
@@ -18,13 +18,10 @@ await js("document.querySelector('#connectionDialog').close()");
 assert.equal(await js("document.querySelector('.theme-toggle').parentElement===document.querySelector('#openAI').parentElement"),true);
 assert.equal(await js("getComputedStyle(document.querySelector('.workspace-toolbar')).webkitAppRegion"),'drag');
 assert.equal(await js("getComputedStyle(document.querySelector('#toggleSidebar')).webkitAppRegion"),'no-drag');
-await js("window.nameResult=undefined;promptName('新建','').then(v=>window.nameResult=v);nameInput.value='新文件';nameInput.focus()");
+await js("window.namePromise=promptName('新建','');nameInput.value='新文件';nameInput.focus()");
 win.webContents.sendInputEvent({type:'keyDown',keyCode:'Return'});win.webContents.sendInputEvent({type:'char',keyCode:'\r'});win.webContents.sendInputEvent({type:'keyUp',keyCode:'Return'});
-await new Promise(r=>setTimeout(r,100));
-assert.equal(await js('window.nameResult'),'新文件');
-await js("promptName('新建文件夹','').then(v=>window.nameResult=v);nameCancel.click()");
-await new Promise(r=>setTimeout(r,100));
-assert.equal(await js('window.nameResult'),null);
+assert.equal(await js('window.namePromise'),'新文件');
+assert.equal(await js("(()=>{const result=promptName('新建文件夹','');nameCancel.click();return result;})()"),null);
 await js(`state.currentFile={path:'/test.html',name:'test.html'};editorEl.value='<h1>HTML preview</h1><p>中文预览</p><script>parent.document.body.dataset.compromised="yes"</'+'script>';state.viewMode='preview';applyViewMode();renderPreview();`);
 await new Promise(r=>setTimeout(r,300));
 assert.equal(await js(`document.querySelector('#preview iframe').getAttribute('sandbox')`),'allow-same-origin');

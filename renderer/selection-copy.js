@@ -2,6 +2,13 @@
   const button=document.createElement('div');button.className='selection-copy selection-actions';button.setAttribute('role','toolbar');button.setAttribute('aria-label','选中文字操作');button.hidden=true;
   const copy=document.createElement('button');copy.textContent='复制';const dictionary=document.createElement('button');dictionary.textContent='查字典';dictionary.hidden=true;const ai=document.createElement('button');ai.textContent='AI';ai.onclick=()=>{const value=text;button.hidden=true;window.aiSelection?.(value);};button.append(copy,dictionary,ai);document.body.append(button);
   let text='',point=null;
+  let annotate=null,htmlFrame=null;
+  const markButtons=['高亮','下划线','取消标记'].map((label,index)=>{
+    const action=document.createElement('button');action.type='button';action.textContent=label;action.hidden=true;
+    action.dataset.htmlMark=['highlight','underline','clear'][index];
+    action.onclick=()=>{const apply=annotate;button.hidden=true;apply?.(action.dataset.htmlMark);};
+    button.insertBefore(action,dictionary);return action;
+  });
   const aiInput=()=>document.activeElement?.matches('.ai-compose textarea')?document.activeElement:null;
   const inAI=()=>!!aiInput()||!!getSelection()?.anchorNode?.parentElement?.closest('.ai-messages');
   function selected(){
@@ -15,6 +22,10 @@
     return selection.toString();
   }
   function update(){
+    // Parent selectionchange may arrive after the iframe selection event.
+    // Keep the HTML toolbar while focus and the selection remain in that frame.
+    if(htmlFrame?.isConnected&&document.activeElement===htmlFrame&&htmlFrame.contentDocument?.getSelection()?.toString())return;
+    annotate=null;markButtons.forEach(action=>action.hidden=true);
     text=selected();const aiSelection=inAI();if(!text||(!aiSelection&&(window.browserPane?.inspect().showing||window.dictionaryLookup?.isOpen()))){button.hidden=true;return;}
     if(document.activeElement!==editorEl&&getSelection().anchorNode?.parentElement?.closest('.textLayer')){button.hidden=true;return;}
     const input=aiInput()||(document.activeElement===editorEl?editorEl:null);
@@ -23,8 +34,10 @@
     button.classList.toggle('ai-selection-copy',aiSelection);ai.hidden=aiSelection;
     dictionary.hidden=aiSelection||!window.dictionaryLookup?.canLookup(text);button.hidden=false;button.style.left=Math.max(8,Math.min(innerWidth-button.offsetWidth-8,x))+'px';button.style.top=Math.max(8,Math.min(innerHeight-button.offsetHeight-8,y-button.offsetHeight-8))+'px';
   }
-  window.htmlSelectionActions = (frame, value, rect) => {
+  window.htmlSelectionActions = (frame, value, rect, mark) => {
     if (!frame.isConnected) return;
+    htmlFrame=value?frame:null;
+    annotate=mark;markButtons.forEach(action=>action.hidden=!mark);
     text = value;
     button.hidden = !text;
     if (!text) return;
@@ -37,7 +50,7 @@
   button.addEventListener('mousedown',event=>event.preventDefault());
   copy.onclick=async()=>{const result=await window.mdAPI.copyText(text);if(result.ok){button.hidden=true;setStatus('已复制所选文字');}else setStatus('复制失败：'+result.error,'error');};
   dictionary.onclick=()=>{const rect=button.getBoundingClientRect();button.hidden=true;window.dictionaryLookup.show(text,rect);};
-  document.addEventListener('pointerdown',event=>{if(!button.contains(event.target))button.hidden=true;});
+  document.addEventListener('pointerdown',event=>{if(!button.contains(event.target)){button.hidden=true;htmlFrame=null;}});
   document.addEventListener('pointerup',event=>{if(button.contains(event.target))return;point={x:event.clientX,y:event.clientY};requestAnimationFrame(update);});
   document.addEventListener('selectionchange',()=>requestAnimationFrame(update));
   document.addEventListener('scroll',()=>button.hidden=true,true);

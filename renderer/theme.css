@@ -30,6 +30,10 @@ dialog input:focus{border-color:var(--border)}
 .btn.primary,.ai-window .primary,.ai-settings .primary,.word-toolbar .primary,.audio-hero-actions #audioPlayAll,.audio-player .audio-main-play{background:var(--accent);color:var(--bg)}
 
 .html-preview{position:relative}
+.html-zoom-controls{position:absolute;right:18px;bottom:16px;display:flex;align-items:center;gap:2px;padding:4px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--muted);opacity:.9;z-index:2}
+.html-zoom-controls button{border:0;border-radius:5px;background:transparent;color:inherit;min-width:30px;height:28px;padding:0 7px;cursor:pointer;font-size:13px}
+.html-zoom-controls button:hover:not(:disabled){background:var(--soft);color:var(--text)}
+.html-zoom-controls button:disabled{opacity:.35;cursor:default}
 .html-theme-mode{position:absolute;right:18px;top:12px;border:1px solid var(--border);border-radius:7px;padding:6px 10px;background:var(--bg);color:var(--text);font-size:12px;opacity:.9;z-index:2}
 .audio-hero-actions button[aria-pressed=true],.audio-loop.active{background:var(--accent);color:var(--bg)}
 .audio-player .audio-main-play:hover{background:var(--g7);color:var(--bg)}

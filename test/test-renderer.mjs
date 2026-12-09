@@ -5,11 +5,21 @@ import vm from 'node:vm';
 // Exercise the renderer with controlled IPC responses, including delayed saves.
 const elements = new Map();
 function element() {
+  const classes = new Set();
   return {
     value: '', textContent: '',
     set innerHTML(value) { this.html = value; this.children = []; }, get innerHTML() { return this.html || ''; }, disabled: false, readOnly: false,
     style: {}, dataset: {}, children: [], listeners: {},
-    classList: { toggle() {} },
+    classList: {
+      contains(name) { return classes.has(name); },
+      toggle(name, force) {
+        const enabled = force === undefined ? !classes.has(name) : Boolean(force);
+        if (enabled) classes.add(name); else classes.delete(name);
+        return enabled;
+      },
+      add(...names) { names.forEach(name => classes.add(name)); },
+      remove(...names) { names.forEach(name => classes.delete(name)); },
+    },
     addEventListener(name, fn) { this.listeners[name] = fn; },
     querySelectorAll() { return []; },
     appendChild(child) { this.children.push(child); },
