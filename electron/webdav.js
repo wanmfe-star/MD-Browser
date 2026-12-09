@@ -33,7 +33,18 @@ async function noteBackupTarget(cfg) {
   const dir = '/MD Browser 便签备份';
   const key = JSON.stringify([new URL(cfg.url).href.replace(/\/+$/, ''), cfg.username || '']);
   let ready = false;
-  return { key, async upload(id, text) {
+  return { key, async download() {
+    const options = { timeout: 15000 };
+    if (!await destination.exists(dir, options)) return [];
+    const entries = await destination.getDirectoryContents(dir, options);
+    const result = [];
+    for (const entry of entries) {
+      if (entry.type !== 'file' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.md$/.test(entry.basename)) continue;
+      const raw = await destination.getFileContents(dir + '/' + entry.basename, { ...options, format: 'text' });
+      result.push({ id: entry.basename.slice(0, -3), raw });
+    }
+    return result;
+  }, async upload(id, text) {
     try {
       const options = { timeout: 15000 };
       if (!ready && !await destination.exists(dir, options)) await destination.createDirectory(dir, options);

@@ -14,6 +14,12 @@ const fixture = name => path.join(path.dirname(require.resolve('mammoth/package.
     assert.equal(decodeText(Buffer.from('\uFEFF中文\r\n文本')), '中文\n文本');
     assert.equal(decodeText(iconv.encode('中文文本', 'gb18030')), '中文文本');
     assert.equal(decodeText(iconv.encode('中文', 'utf16-le', { addBOM: true })), '中文');
+    for (const ext of ['html','htm']) {
+      const htmlPath=path.join(root,'网页.'+ext),content='<h1>中文 HTML</h1><style>h1{color:red}</style>';
+      await fs.writeFile(htmlPath,content);
+      const result=await convertDocument(htmlPath);
+      assert.equal(result.kind,'html');assert.equal(result.name,'网页.'+ext);assert.equal(result.content,content);
+    }
     const file = path.join(root, '笔记.text');
     await fs.writeFile(file, '# 原始文本\n');
     assert.deepEqual(await convertDocument(file), { name: '笔记.md', content: '# 原始文本\n', warnings: [] });

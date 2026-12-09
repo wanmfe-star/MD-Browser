@@ -10,7 +10,7 @@
     owner.body.append(dialog);
     const name=dialog.querySelector('.bookmark-name'),url=dialog.querySelector('.bookmark-url'),error=dialog.querySelector('.bookmark-error'),list=dialog.querySelector('.bookmark-list');let editing=null;
     function fill(bookmark){editing=bookmark?.id||null;name.value=bookmark?.name||'';url.value=bookmark?.url||'';error.textContent='';}
-    function show(){const page=current(),existing=read().find(b=>b.url===page.url);fill(existing||{name:page.title||'',url:page.url||''});if(!dialog.open)dialog.showModal();render();name.focus();name.select();}
+    function show(){const page=current(),existing=read().find(b=>b.url===page.url);fill(existing||{name:page.title||'',url:page.url||''});if(!dialog.open)window.openQuietDialog(dialog);render();}
     function write(items){try{localStorage.setItem(key,JSON.stringify(items));host.dispatchEvent(new Event('md-bookmarks-changed'));return true;}catch{error.textContent='保存失败：本机存储空间不足，请重试。';return false;}}
     function render(){
       bar.replaceChildren();const manage=document.createElement('button');manage.type='button';manage.textContent='书签';manage.title='管理自定义书签';manage.onclick=show;bar.append(manage);
@@ -18,7 +18,7 @@
       for(const bookmark of items){const button=document.createElement('button');button.type='button';button.textContent=bookmark.name;button.title=bookmark.url;button.onclick=()=>navigate(bookmark.url);bar.append(button);}
       list.replaceChildren();if(!items.length){const empty=owner.createElement('p');empty.textContent='尚无书签。保存后将在地址栏下方显示，关闭软件后仍保留。';list.append(empty);}
       for(const bookmark of items){const row=owner.createElement('div');row.className='bookmark-row';const label=owner.createElement('span');label.textContent=bookmark.name;label.title=bookmark.url;row.append(label);
-        for(const [text,action] of [['打开',()=>{dialog.close();navigate(bookmark.url);}],['编辑',()=>{fill(bookmark);name.focus();}],['删除',()=>{if(write(read().filter(b=>b.id!==bookmark.id))&&editing===bookmark.id)fill(null);}]] ) {const button=owner.createElement('button');button.type='button';button.className='btn';button.textContent=text;button.onclick=action;row.append(button);}list.append(row);
+        for(const [text,action] of [['打开',()=>{dialog.close();navigate(bookmark.url);}],['编辑',()=>{fill(bookmark);}],['删除',()=>{if(write(read().filter(b=>b.id!==bookmark.id))&&editing===bookmark.id)fill(null);}]] ) {const button=owner.createElement('button');button.type='button';button.className='btn';button.textContent=text;button.onclick=action;row.append(button);}list.append(row);
       }
     }
     dialog.querySelector('form').onsubmit=event=>{
@@ -29,7 +29,7 @@
       const bookmark={id:editing||duplicate?.id||crypto.randomUUID(),name:title,url:target.href};
       if(write([...items.filter(b=>b.id!==bookmark.id),bookmark])){fill(bookmark);dialog.close();}
     };
-    star.onclick=show;dialog.querySelector('.bookmark-close').onclick=()=>dialog.close();dialog.querySelector('.bookmark-new').onclick=()=>{fill(null);name.focus();};
+    star.onclick=show;dialog.querySelector('.bookmark-close').onclick=()=>dialog.close();dialog.querySelector('.bookmark-new').onclick=()=>{fill(null);};
     host.addEventListener('md-bookmarks-changed',render);window.addEventListener('storage',event=>{if(event.key===key)render();});render();
     return {update:render};
   };

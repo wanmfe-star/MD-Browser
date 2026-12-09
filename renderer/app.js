@@ -230,7 +230,6 @@ function renderCrumb() {
     const button = document.createElement('button'); button.textContent = part;
     button.addEventListener('click', () => navigate(path)); crumbEl.appendChild(button);
   });
-  $('directoryLabel').textContent = parts.length ? parts.join(' / ') : '我的文档';
 }
 
 function fileIcon(folder) {
@@ -324,7 +323,7 @@ async function openFile(item, discardApproved = false, local = false) {
   if (/\.(smm|mindmap)$/i.test(item.name)) return window.mindMapPane.open(item);
   if (/\.pdf$/i.test(item.name)) return openPDF(item);
   if (/\.docx$/i.test(item.name)) return openWord(item);
-  if (!isMarkdown(item.name) && !/\.(txt|text)$/i.test(item.name)) return openUnsupported(item);
+  if (!isMarkdown(item.name) && !/\.(txt|text|html|htm)$/i.test(item.name)) return openUnsupported(item);
   const res = await window.mdAPI.read(item.path);
   if (!res.ok) {
     setStatus('读取文件失败：' + res.error, 'error');
@@ -452,6 +451,14 @@ async function openPDF(item) {
 function renderPreview() {
   if (['pdf','docx','audio','video','image','external','mindmap'].includes(state.currentFile?.kind)) return;
   const text = editorEl.value;
+  previewEl.classList.toggle('html-preview', /\.html?$/i.test(state.currentFile?.name || ''));
+  if (previewEl.classList.contains('html-preview')) {
+    window.htmlTextPreview(previewEl, text, value => {
+      editorEl.value = value;
+      updateDirty();updateMetrics();persistDraft();scheduleSave();
+    });
+    return;
+  }
   if (!text.trim()) {
     previewEl.innerHTML = '<div class="placeholder">（空文档）</div>';
     return;
@@ -629,7 +636,9 @@ function applyViewMode() {
   $('textEncoding').hidden = pdf || word || media || external || mindmap;
   $('saveHint').hidden = pdf || media || external;
   $('saveHint').textContent = word ? 'Ctrl+S 保存 Word' : '自动保存 · Ctrl+S 立即保存';
-  const m = state.viewMode;
+  const isHTML = /\.html?$/i.test(state.currentFile?.name || '');
+  if (isHTML) viewSeg.style.display = 'none';
+  const m = isHTML ? 'preview' : state.viewMode;
   if (m === 'split') {
     editorPane.style.display = '';
     previewPane.style.display = '';
@@ -659,9 +668,9 @@ function promptName(title, def) {
     dialog.addEventListener('close', () => {
       resolve(dialog.returnValue === 'ok' ? input.value.trim() : null);
     }, { once: true });
-    dialog.showModal();
-    input.focus();
-    input.select();
+    window.openQuietDialog(dialog);
+
+
   });
 }
 
@@ -677,7 +686,7 @@ async function createFile(local = false) {
     await refreshDir();
     // 直接打开新文件
     await openFile({ path: p, name, type: 'file' }, true, local);
-    if (local) editorEl.focus();
+
     setStatus('已新建：' + name, 'ok');
   } else {
     setStatus('新建失败：' + res.error, 'error');
@@ -730,9 +739,9 @@ async function importDocument(files) {
         if (!result.ok) throw new Error(result.error);
         if (cancelImport) break;
         const converted = result.data, pdf = converted.kind === 'pdf', word = converted.kind === 'docx';
-        const extension = converted.kind === 'mindmap' ? /\.[^.]+$/.exec(converted.name)[0].toLowerCase() : converted.media ? /\.[^.]+$/.exec(converted.name)[0].toLowerCase() : pdf ? '.pdf' : word ? '.docx' : '.md';
+        const extension = ['mindmap','html'].includes(converted.kind) ? /\.[^.]+$/.exec(converted.name)[0].toLowerCase() : converted.media ? /\.[^.]+$/.exec(converted.name)[0].toLowerCase() : pdf ? '.pdf' : word ? '.docx' : '.md';
         let name = converted.name;
-        if (files.length === 1) name = await promptName(converted.kind === 'mindmap' ? '上传思维导图（保留原格式）：' : converted.media ? '上传媒体文件（保留原格式）：' : pdf ? '导入 PDF（保留原格式）：' : word ? '导入 Word（保留原格式）：' : '导入为 Markdown 文件：', name);
+        if (files.length === 1) name = await promptName(converted.kind === 'html' ? '上传 HTML（保留原格式）：' : converted.kind === 'mindmap' ? '上传思维导图（保留原格式）：' : converted.media ? '上传媒体文件（保留原格式）：' : pdf ? '导入 PDF（保留原格式）：' : word ? '导入 Word（保留原格式）：' : '导入为 Markdown 文件：', name);
         while (name) {
           // Apply the same validation to filesystem names as to manually entered names.
           if (/[\\/:*?"<>|\u0000-\u001f]/.test(name) || name === '.' || name === '..' || !name.trim()) {
@@ -777,7 +786,7 @@ async function importDocument(files) {
   setStatus(summary, failed ? 'error' : 'ok');
   statusEl.title = details.join('\n');
   $('importWarningsText').textContent = summary + '\n\n' + details.join('\n');
-  if (files.length > 1 || failed || hasWarnings) $('importWarnings').showModal();
+  if (files.length > 1 || failed || hasWarnings) window.openQuietDialog($('importWarnings'));
 }
 
 const importDropOverlay = $('importDropOverlay');
@@ -846,10 +855,18 @@ function updateItemDrafts(from, to) {
   } catch { return false; }
 }
 
+filelistEl.addEventListener('contextmenu', event => {
+  if (event.target.closest('.file-row') && event.target.closest('.file-row').dataset.path) return;
+  if (event.defaultPrevented) return;
+  event.preventDefault();runAction(() => showFileMenu(null));
+});
 async function showFileMenu(item) {
   if (!state.connected) return;
-  const choice = await window.mdAPI.fileMenu(item.type === 'directory');
+  const choice = await window.mdAPI.fileMenu(item ? item.type === 'directory' : 'empty');
   if (!choice.ok) { setStatus(choice.error, 'error'); return; }
+  if (choice.data === 'new-file') { await createFile(); return; }
+  if (choice.data === 'new-folder') { await createDir(); return; }
+  if (!item) return;
   if (['open-left','open-right'].includes(choice.data)) { await (window.workspace||window.paneHost).open(item,choice.data==='open-left'?'left':'right',!window.isPaneChild); return; }
   if (choice.data === 'copy') await copyItem(item);
   if (choice.data === 'save-local' && item.type === 'file') {
@@ -907,7 +924,7 @@ function showRenameFailure(message){
     document.body.append(dialog);
   }
   dialog.querySelector('p').textContent=message;
-  if(!dialog.open)dialog.showModal();
+  if(!dialog.open)window.openQuietDialog(dialog);
 }
 
 async function relocateItem(item, to) {
@@ -1018,7 +1035,7 @@ function chooseMoveDirectory(item) {
     up.onclick = () => browse(parentPath(current));
     $('moveCancel').onclick = () => finish(null);
     dialog.addEventListener('cancel', cancel);
-    dialog.showModal(); browse('/');
+    window.openQuietDialog(dialog); browse('/');
   });
 }
 
@@ -1051,6 +1068,7 @@ async function exportCurrentPDF() {
   button.addEventListener('click', () => { $('moreMenu').open = false; runAction(action); });
 });
 
+$('nameCancel').addEventListener('click', () => $('nameDialog').close('cancel'));
 $('nameForm').addEventListener('submit', (event) => {
   if (event.submitter && event.submitter.value === 'cancel') return;
   const input = $('nameInput');
@@ -1080,7 +1098,7 @@ async function restoreConnection(autoConnect = false) {
 function showConnection() {
   if(window.isPaneChild){parent.document.getElementById('connectionSettings').click();return;}
   $('connectionMessage').textContent = '';
-  $('connectionDialog').showModal();
+  window.openQuietDialog($('connectionDialog'));
   if (!state.connected && !connPass.value) restoreConnection();
 }
 $('forgetPassword').addEventListener('click', () => runAction(async () => {

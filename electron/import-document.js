@@ -25,7 +25,7 @@ function decodeText(buffer) {
 async function convertDocument(filePath, { preserveDocx = false } = {}) {
   const ext = path.extname(filePath).toLowerCase();
   const mediaType = require('../shared/media-types').type(filePath);
-  if (!mediaType && !['.smm', '.mindmap', '.md', '.markdown', '.docx', '.doc', '.txt', '.text', '.pdf'].includes(ext)) throw new Error('请选择支持的文档、音乐、视频或图片文件');
+  if (!mediaType && !['.smm', '.mindmap', '.md', '.markdown', '.docx', '.doc', '.txt', '.text', '.pdf', '.html', '.htm'].includes(ext)) throw new Error('请选择支持的文档、音乐、视频或图片文件');
   const stat = await fs.stat(filePath);
   const limit = mediaType ? 2 * 1024 * 1024 * 1024 : ext === '.pdf' ? 50 * 1024 * 1024 : MAX_BYTES;
   if (!stat.isFile() || stat.size > limit) throw new Error(mediaType ? '请选择不超过 2 GB 的媒体文件' : ext === '.pdf' ? '请选择不超过 50 MB 的 PDF' : '请选择不超过 20 MB 的文档');
@@ -35,6 +35,7 @@ async function convertDocument(filePath, { preserveDocx = false } = {}) {
     const content=decodeText(buffer);const data=JSON.parse(content);if(!(data.root||data)?.data)throw Error('不是有效的思维导图文件');
     return {name:path.basename(filePath),kind:'mindmap',content,warnings:[]};
   }
+  if (['.html', '.htm'].includes(ext)) return { name: path.basename(filePath), kind: 'html', content: decodeText(buffer), warnings: [] };
   if (ext === '.pdf') {
     require('./pdf-file').validatePDF(buffer);
     return { name: path.basename(filePath), kind: 'pdf', bytes: new Uint8Array(buffer), warnings: [] };

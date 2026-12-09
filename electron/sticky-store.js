@@ -14,7 +14,7 @@ function atomicWrite(file, text) {
 function createStore(directory, changed = () => {}) {
   const receiptsFile = path.join(directory, '.backups.json');
   const notes = new Map();
-  let receipts, target, running = false, timer;
+  let receipts, target, running = false, timer, restoredTarget;
   function load() {
     if (receipts) return;
     fs.mkdirSync(directory, { recursive: true });
@@ -81,6 +81,23 @@ function createStore(directory, changed = () => {}) {
     const destination = target;
     try {
       load();
+      if (restoredTarget !== destination && destination.download) {
+        const incoming = await destination.download();
+        if (target !== destination) return;
+        for (const { id, raw } of incoming) {
+          if (!noteId.test(id) || notes.has(id) || fs.existsSync(path.join(directory, '回收站', id + '.md'))) continue;
+          const match = /^---\r?\ntitle: (.*)\r?\ntags: (.*)\r?\nupdated: (.*)\r?\n---\r?\n\r?\n/.exec(raw);
+          if (!match) continue;
+          let title, tags;
+          try { title = JSON.parse(match[1]); tags = JSON.parse(match[2]); } catch { continue; }
+          if (typeof title !== 'string' || !Array.isArray(tags) || tags.some(t => typeof t !== 'string')) continue;
+          atomicWrite(path.join(directory, id + '.md'), raw);
+          notes.set(id, { id, title, tags, updated: match[3].trim(), body: raw.slice(match[0].length), raw, hash: digest(raw) });
+          record(id, { key: destination.key, hash: digest(raw) });
+          changed(id);
+        }
+        restoredTarget = destination;
+      }
       for (const [id, n] of notes) {
         if (target !== destination) break;
         const receipt = receipts[id];
@@ -93,7 +110,7 @@ function createStore(directory, changed = () => {}) {
       }
     } finally {
       running = false;
-      if (target && Array.from(notes.keys()).some(id => status(id) === '等待 WebDAV 备份')) schedule(10000);
+      if (target && ((target.download && restoredTarget !== target) || Array.from(notes.keys()).some(id => status(id) === '等待 WebDAV 备份'))) schedule(10000);
     }
   }
   return { get, save, remove, drain, newId: randomUUID, list() { load(); return [...notes.keys()].map(get).sort((a,b) => b.updated.localeCompare(a.updated)); },

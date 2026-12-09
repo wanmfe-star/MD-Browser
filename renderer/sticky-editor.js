@@ -78,7 +78,7 @@
       timer = setTimeout(save, 400);
     };
   }
-  body.focus();
+
   el('wall').hidden = false;
   el('wall').onclick = () => act(async () => {
     if (save()) await window.note.wall();

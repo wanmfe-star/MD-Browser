@@ -23,6 +23,17 @@
     button.classList.toggle('ai-selection-copy',aiSelection);ai.hidden=aiSelection;
     dictionary.hidden=aiSelection||!window.dictionaryLookup?.canLookup(text);button.hidden=false;button.style.left=Math.max(8,Math.min(innerWidth-button.offsetWidth-8,x))+'px';button.style.top=Math.max(8,Math.min(innerHeight-button.offsetHeight-8,y-button.offsetHeight-8))+'px';
   }
+  window.htmlSelectionActions = (frame, value, rect) => {
+    if (!frame.isConnected) return;
+    text = value;
+    button.hidden = !text;
+    if (!text) return;
+    ai.hidden = false;
+    dictionary.hidden = !window.dictionaryLookup?.canLookup(text);
+    button.classList.remove('ai-selection-copy');
+    button.style.left = Math.max(8, Math.min(innerWidth-button.offsetWidth-8, rect.left+rect.width/2))+'px';
+    button.style.top = Math.max(8, rect.top-button.offsetHeight-8)+'px';
+  };
   button.addEventListener('mousedown',event=>event.preventDefault());
   copy.onclick=async()=>{const result=await window.mdAPI.copyText(text);if(result.ok){button.hidden=true;setStatus('已复制所选文字');}else setStatus('复制失败：'+result.error,'error');};
   dictionary.onclick=()=>{const rect=button.getBoundingClientRect();button.hidden=true;window.dictionaryLookup.show(text,rect);};

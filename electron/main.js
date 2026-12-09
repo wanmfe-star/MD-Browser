@@ -10,6 +10,12 @@ require('./media-protocol');
 
 // Customize only Chromium's PDF toolbar; the underlying PDF stays untouched.
 app.on('web-contents-created', (_event, contents) => {
+  contents.on('before-input-event', (event, input) => {
+    if (input.type === 'keyDown' && input.control && !input.meta && !input.shift && !input.alt && input.key.toLowerCase() === 'c') {
+      event.preventDefault();
+      contents.copy();
+    }
+  });
   contents.on('did-frame-finish-load', (_loadEvent, _main, processId, routingId) => {
     const frame = webFrameMain.fromId(processId, routingId);
     if (!frame || !frame.url.startsWith('chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/')) return;
@@ -358,7 +364,7 @@ handle('app:export-pdf', async (payload) => {
 handle('app:select-import-documents', async () => {
   const result = await dialog.showOpenDialog(mainWindow, {
     title: '导入文档（可多选）', properties: ['openFile', 'multiSelections'],
-    filters: [{ name: '文档 / 音乐 / 视频 / 图片', extensions: ['smm', 'mindmap', 'md', 'markdown', 'pdf', 'docx', 'doc', 'txt', 'text', ...require('../shared/media-types').extensions] }],
+    filters: [{ name: '文档 / 音乐 / 视频 / 图片', extensions: ['smm', 'mindmap', 'md', 'markdown', 'pdf', 'docx', 'doc', 'txt', 'text', 'html', 'htm', ...require('../shared/media-types').extensions] }],
   });
   return result.canceled ? [] : result.filePaths.map(filePath => ({ path: filePath, name: path.basename(filePath) }));
 });
@@ -369,7 +375,7 @@ handle('app:convert-import-document', filePath => {
 handle('app:import-document', async () => {
   const result = await dialog.showOpenDialog(mainWindow, {
     title: '导入 PDF、Word 或文本文件', properties: ['openFile'],
-    filters: [{ name: 'PDF / Word / 文本', extensions: ['pdf', 'docx', 'doc', 'txt', 'text'] }],
+    filters: [{ name: 'PDF / Word / 文本', extensions: ['pdf', 'docx', 'doc', 'txt', 'text', 'html', 'htm'] }],
   });
   if (result.canceled || !result.filePaths.length) return null;
   return require('./import-document').convertDocument(result.filePaths[0]);
@@ -382,7 +388,10 @@ handle('webdav:copy', (from, to) => webdav.copy(from, to));
 handle('webdav:rename', (from, to) => webdav.rename(from, to));
 
 handle('app:file-menu', (folder) => new Promise(resolve => {
+  const createItems = [{label:'新建文档…',click:()=>resolve('new-file')},{label:'新建文件夹…',click:()=>resolve('new-folder')}];
+  if (folder === 'empty') { Menu.buildFromTemplate(createItems).popup({window:mainWindow,callback:()=>setTimeout(()=>resolve(null),0)}); return; }
   const menu = Menu.buildFromTemplate([
+    ...createItems, {type:'separator'},
     { label: folder ? '打开文件夹' : '打开文件', click: () => resolve('open') },
     ...(!folder ? [{label:'在左栏打开',click:()=>resolve('open-left')},{label:'在右栏打开',click:()=>resolve('open-right')}] : []),
     { type: 'separator' },

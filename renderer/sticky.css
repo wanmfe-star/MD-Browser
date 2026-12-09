@@ -8,25 +8,25 @@
 #noteWall h1 { margin:0; font-size:26px; letter-spacing:.03em }
 #noteQuery { width:100%; max-width:780px; margin:20px 0 14px; border:1px solid var(--border); border-radius:8px; padding:10px 14px }
 #noteFilters, .sticky-tags { display:flex; gap:7px; flex-wrap:wrap }
-#noteFilters button, .sticky-tags span, .sticky-editor button { border:1px solid #dce2d8; border-radius:18px; padding:5px 13px; background:transparent; color:inherit }
-#noteFilters [aria-pressed=true], .sticky-editor [aria-pressed=true] { background:#347552; color:white }
+#noteFilters button, .sticky-tags span, .sticky-editor button { border:1px solid var(--g2); border-radius:18px; padding:5px 13px; background:transparent; color:inherit }
+#noteFilters [aria-pressed=true], .sticky-editor [aria-pressed=true] { background:var(--g7); color:var(--g0) }
 #noteCards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px }
-.sticky-card { display:flex; flex-direction:column; align-items:flex-start; text-align:left; min-width:0; min-height:158px; padding:18px; color:var(--text); border:1px solid #e6e9de; border-radius:10px; background:#fbf8ef; box-shadow:0 2px 5px #25332d08 }
-.sticky-card:nth-child(3n+2) { background:#e8f1e4 }
-.sticky-card:nth-child(3n) { background:#fff1c5 }
-.sticky-card:hover { border-color:#88a18c }
+.sticky-card { display:flex; flex-direction:column; align-items:flex-start; text-align:left; min-width:0; min-height:158px; padding:18px; color:var(--text); border:1px solid var(--g1); border-radius:10px; background:var(--g0); box-shadow:0 2px 5px color-mix(in srgb, var(--g8) 3%, transparent) }
+.sticky-card:nth-child(3n+2) { background:var(--g1) }
+.sticky-card:nth-child(3n) { background:var(--g1) }
+.sticky-card:hover { border-color:var(--g5) }
 .sticky-card strong,.sticky-card p { display:-webkit-box; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere }
 .sticky-card strong { font-size:18px; -webkit-line-clamp:1 }
 .sticky-card p { line-height:1.6; -webkit-line-clamp:3; white-space:pre-line; margin:8px 0 15px }
 .sticky-tags { margin-top:auto }
-.sticky-tags span { padding:2px 8px; font-size:12px; background:#ffffff65; overflow-wrap:anywhere }
-#noteMessage { color:#697665; margin:16px 0 }
+.sticky-tags span { padding:2px 8px; font-size:12px; background:color-mix(in srgb, var(--g0) 40%, transparent); overflow-wrap:anywhere }
+#noteMessage { color:var(--g6); margin:16px 0 }
 #noteWall footer { margin-top:20px; display:flex; flex-wrap:wrap; align-items:center; gap:14px }
-#noteContext { position:fixed; z-index:100; padding:4px; background:var(--bg); border:1px solid var(--border); border-radius:7px; box-shadow:0 3px 12px #25332d20 }
+#noteContext { position:fixed; z-index:100; padding:4px; background:var(--bg); border:1px solid var(--border); border-radius:7px; box-shadow:0 3px 12px color-mix(in srgb, var(--g8) 13%, transparent) }
 #noteContext button { background:transparent; color:var(--danger); border:0; padding:7px 16px; border-radius:4px }
-#noteContext button:hover { background:#faf0ec }
+#noteContext button:hover { background:var(--g0) }
 @media(max-width:1080px){ #noteCards { grid-template-columns:repeat(2,minmax(0,1fr)) } }
-.sticky-editor { box-sizing:border-box; margin:0; height:100vh; display:flex; flex-direction:column; gap:12px; padding:18px; color:#293328; font:14px "Microsoft YaHei",sans-serif; background:linear-gradient(145deg,#fffbed,#fff2c8) }
+.sticky-editor { box-sizing:border-box; margin:0; height:100vh; display:flex; flex-direction:column; gap:12px; padding:18px; color:var(--g8); font:14px "Microsoft YaHei",sans-serif; background:linear-gradient(145deg,var(--g0),var(--g1)) }
 .quick-editor { position:relative; padding-top:14px }
 .quick-handle { position:absolute; top:0; left:0; right:0; height:14px; -webkit-app-region:drag; user-select:none }
 .quick-handle[hidden] { display:none }
@@ -34,23 +34,23 @@
 .sticky-editor input,.sticky-editor textarea,.sticky-editor button { color:inherit; font:inherit }
 .sticky-editor #title,.sticky-editor #tags,.sticky-editor textarea { min-width:0; flex:1; padding:6px; background:transparent; border:1px solid transparent; border-radius:5px }
 .sticky-editor #title { font-size:18px; font-weight:600 }
-.sticky-editor #title::placeholder { color:#a3a18e; font-weight:400 }
+.sticky-editor #title::placeholder { color:var(--g4); font-weight:400 }
 .sticky-actions { display:flex; gap:5px }
-.sticky-editor .sticky-icon { display:grid; place-items:center; width:25px; height:25px; padding:0; border-radius:5px; cursor:pointer; background:#fff9; color:#445743 }
-.sticky-editor .sticky-icon:hover { border-color:#759173 }
-.sticky-editor :is(#pin,#lock) { background:transparent; border-color:transparent; color:#929383 }
-.sticky-editor .sticky-icon[aria-pressed=true] { background:#e5eadc; border-color:#d6dfce; color:#63785c }
-.sticky-editor :is(#pin,#lock):hover { background:#e8ecdf; border-color:#c5cfbc; color:#425b3d }
+.sticky-editor .sticky-icon { display:grid; place-items:center; width:25px; height:25px; padding:0; border-radius:5px; cursor:pointer; background:#fff9; color:var(--g7) }
+.sticky-editor .sticky-icon:hover { border-color:var(--g5) }
+.sticky-editor :is(#pin,#lock) { background:transparent; border-color:transparent; color:var(--g5) }
+.sticky-editor .sticky-icon[aria-pressed=true] { background:var(--g1); border-color:var(--g2); color:var(--g6) }
+.sticky-editor :is(#pin,#lock):hover { background:var(--g1); border-color:var(--g3); color:var(--g7) }
 .sticky-icon svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round }
 .sticky-icon[aria-pressed=true] .shackle-open,.sticky-icon[aria-pressed=false] .shackle-closed,.sticky-editor .sticky-icon[hidden] { display:none }
 .sticky-editor textarea { resize:none; line-height:1.7; font-size:16px }
-.sticky-editor :focus-visible { outline:2px solid #749777 }
-.sticky-editor .tag-field { display:flex; align-items:center; gap:8px; color:#59634d }
-.sticky-editor footer { border-top:1px solid #ded9c9; padding-top:10px; display:flex; justify-content:space-between; gap:8px; color:#546548; font-size:12px }
-.note-detail { margin:0; padding:24px; background:#fffbed; color:#293328; font:15px/1.8 "Microsoft YaHei",sans-serif; overflow-wrap:anywhere }
+.sticky-editor :focus-visible { outline:2px solid var(--g5) }
+.sticky-editor .tag-field { display:flex; align-items:center; gap:8px; color:var(--g7) }
+.sticky-editor footer { border-top:1px solid var(--g2); padding-top:10px; display:flex; justify-content:space-between; gap:8px; color:var(--g7); font-size:12px }
+.note-detail { margin:0; padding:24px; background:var(--g0); color:var(--g8); font:15px/1.8 "Microsoft YaHei",sans-serif; overflow-wrap:anywhere }
 .note-detail header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px }
 .note-detail h1 { font-size:22px; margin:0 }
-.note-detail button { margin-left:auto; flex-shrink:0; padding:6px 12px; border:1px solid #d6dfce; border-radius:6px; background:#e5eadc; color:#425b3d; cursor:pointer }
+.note-detail button { margin-left:auto; flex-shrink:0; padding:6px 12px; border:1px solid var(--g2); border-radius:6px; background:var(--g1); color:var(--g7); cursor:pointer }
 #detailBody { white-space:pre-wrap; margin-top:20px }
 #detailTags { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px }
-#detailTags span { padding:1px 9px; border-radius:12px; background:#e5eadc; font-size:12px }
+#detailTags span { padding:1px 9px; border-radius:12px; background:var(--g1); font-size:12px }
